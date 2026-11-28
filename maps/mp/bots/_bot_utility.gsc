@@ -2655,6 +2655,9 @@ AStarSearch( start, goal, team, greedy_path )
 	open = NewHeap( ::ReverseHeapAStar ); // heap
 	openset = []; // set for quick lookup
 	closed = []; // set for quick lookup
+	// Keep parent waypoint IDs separate from node objects. Object parent chains
+	// recurse during native GSC cleanup and can exhaust the Xenon server stack.
+	parents = [];
 	
 	
 	startWp = getNearestWaypoint( start );
@@ -2702,7 +2705,6 @@ AStarSearch( start, goal, team, greedy_path )
 	node.h = distancesquared( level.waypoints[ startWp ].origin, level.waypoints[ goalWp ].origin ); // herustic, distance to goal for path finding
 	node.f = node.h + node.g; // combine path dist and heru, use reverse heap to sort the priority queue by this attru
 	node.index = startWp;
-	node.parent = undefined; // we are start, so we have no parent
 	
 	// push node onto queue
 	openset[ node.index + "" ] = node;
@@ -2722,10 +2724,11 @@ AStarSearch( start, goal, team, greedy_path )
 		if ( bestNode.index == goalWp )
 		{
 			path = [];
+			pathNode = bestNode.index;
 			
-			while ( isdefined( bestNode ) )
+			while ( isdefined( pathNode ) )
 			{
-				bestNodeStr = bestNode.index + "";
+				bestNodeStr = pathNode + "";
 				
 				if ( isdefined( team ) && isdefined( level.waypointusage ) )
 				{
@@ -2738,9 +2741,9 @@ AStarSearch( start, goal, team, greedy_path )
 				}
 				
 				// construct path
-				path[ path.size ] = bestNode.index;
+				path[ path.size ] = pathNode;
 				
-				bestNode = bestNode.parent;
+				pathNode = parents[ bestNodeStr ];
 			}
 			
 			return path;
@@ -2809,7 +2812,7 @@ AStarSearch( start, goal, team, greedy_path )
 				node = spawnstruct();
 			}
 			
-			node.parent = bestNode;
+			parents[ childStr ] = bestNode.index;
 			node.g = newg;
 			node.h = distancesquared( childWp.origin, level.waypoints[ goalWp ].origin );
 			node.f = node.g + node.h;

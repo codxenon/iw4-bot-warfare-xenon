@@ -505,6 +505,7 @@ checkForWarnings()
 	if ( level.waypointcount <= 0 )
 	{
 		self iprintln( "WARNING: waypointCount is " + level.waypointcount );
+		return;
 	}
 	
 	if ( level.waypointcount != level.waypoints.size )
@@ -565,26 +566,83 @@ checkForWarnings()
 		}
 	}
 	
-	// check reachability, assume bidirectional graph
+	// One graph walk checks connectivity without running A* for every waypoint.
 	
 	wpIdx = randomint( level.waypointcount );
+	reachable = getReachableWaypoints( wpIdx );
+	unreachable = 0;
 	
 	for ( i = 0; i < level.waypointcount; i++ )
 	{
-		if ( i % 5 == 0 )
+		if ( i % 32 == 0 )
 		{
 			wait 0.05;
 		}
 		
-		astar = AStarSearch( level.waypoints[ wpIdx ].origin, level.waypoints[ i ].origin, undefined, true );
-		
-		if ( astar.size <= 0 )
+		if ( !isdefined( reachable[ i + "" ] ) )
 		{
-			self iprintln( "WARNING: waypoint " + wpIdx + " has no path to waypoint " + i );
+			if ( unreachable < 10 )
+			{
+				self iprintln( "WARNING: waypoint " + wpIdx + " has no path to waypoint " + i );
+			}
+			unreachable++;
 		}
 	}
 	
+	if ( unreachable )
+	{
+		self iprintln( "WARNING: " + unreachable + " waypoints unreachable from waypoint " + wpIdx );
+	}
+
 	self iprintln( "Waypoint warnings check completed." );
+}
+
+getReachableWaypoints( startWp )
+{
+	reachable = [];
+	pending = [];
+
+	if ( !isdefined( level.waypoints[ startWp ] ) )
+	{
+		return reachable;
+	}
+
+	pending[ 0 ] = startWp;
+	reachable[ startWp + "" ] = true;
+
+	for ( cursor = 0; cursor < pending.size; cursor++ )
+	{
+		if ( cursor % 32 == 0 )
+		{
+			wait 0.05;
+		}
+
+		wp = level.waypoints[ pending[ cursor ] ];
+		if ( !isdefined( wp.children ) )
+		{
+			continue;
+		}
+
+		for ( childIdx = 0; childIdx < wp.children.size; childIdx++ )
+		{
+			child = wp.children[ childIdx ];
+			if ( !isdefined( child ) || !isdefined( level.waypoints[ child ] ) )
+			{
+				continue;
+			}
+
+			childKey = child + "";
+			if ( isdefined( reachable[ childKey ] ) )
+			{
+				continue;
+			}
+
+			reachable[ childKey ] = true;
+			pending[ pending.size ] = child;
+		}
+	}
+
+	return reachable;
 }
 
 UnLinkWaypoint( nwp )
