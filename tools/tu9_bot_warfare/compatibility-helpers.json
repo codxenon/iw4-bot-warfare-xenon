@@ -1,0 +1,13 @@
+[
+  "common_scripts/utility::random",
+  "maps/mp/gametypes/_weapons::isaltmodeweapon",
+  "maps/mp/gametypes/_gamelogic::playtickingsound",
+  "maps/mp/gametypes/sd::onusedefuseobject",
+  "maps/mp/gametypes/sd::bombtimerwait",
+  "common_scripts/utility::exploder",
+  "maps/mp/gametypes/_class::_detachall",
+  "maps/mp/_utility::getbaseweaponname",
+  "maps/mp/perks/_perks::cac_selector",
+  "common_scripts/utility::array_remove",
+  "maps/mp/gametypes/_gameobjects::ishome"
+]
